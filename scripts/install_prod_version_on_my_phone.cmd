@@ -59,6 +59,8 @@ adb shell monkey -p info.nightscout.androidaps -c android.intent.category.LAUNCH
 
 echo.
 echo Done: the new AAPS is running on the phone.
+echo.
+echo REMINDER: update report.aaps-version in diabetes-calculator application.yml to the installed AAPS version.
 exit /b 0
 
 :error
@@ -71,6 +73,8 @@ adb shell monkey -p info.nightscout.androidaps -c android.intent.category.LAUNCH
 
 echo.
 echo Done: the new AAPS is running on the phone.
+echo.
+echo REMINDER: update report.aaps-version in diabetes-calculator application.yml to the installed AAPS version.
 exit /b 0
 
 :noSigning
