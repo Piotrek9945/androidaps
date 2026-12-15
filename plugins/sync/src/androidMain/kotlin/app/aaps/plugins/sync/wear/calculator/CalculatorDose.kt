@@ -111,6 +111,9 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
         /** The app's instance, for [CalculatorDoseWidget] (a receiver the system creates, outside the graph). */
         @Volatile var current: CalculatorDose? = null
 
+        /** The widget writes numbers the Polish way, as the AAPS widget does ("6,1 U"). */
+        private val POLISH: Locale = Locale.forLanguageTag("pl-PL")
+
         /** A dose older than this is not shown as current. */
         const val MAX_AGE_MS = 15 * 60 * 1000L
 
@@ -135,13 +138,13 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
          * "podaj 2.3U" give it, "-" nothing to give, "0!" a glucose rule says no bolus now, "?" unknown or older than
          * [MAX_AGE_MS]. Plain ASCII: the fonts of a custom watch face may lack other glyphs.
          */
-        /** "6.1U" give it (white), "0U" nothing to give (grey), "0U" a glucose rule says no bolus now (amber), "?" unknown or old. */
+        /** "6,1 U" give it (white), "0 U" nothing to give (grey), "0 U" a glucose rule says no bolus now (amber), "?" unknown or old. */
         fun widget(dose: BolusNow?, fetchedAt: Long, now: Long): Widget {
             if (dose == null || now - fetchedAt > MAX_AGE_MS) return Widget("?", Widget.Tone.UNKNOWN)
             return when (dose.state) {
-                "OK"      -> dose.dose?.let { Widget(String.format(Locale.ROOT, "%.1fU", it), Widget.Tone.GIVE) } ?: Widget("?", Widget.Tone.UNKNOWN)
-                "NONE"    -> Widget("0U", Widget.Tone.NOTHING)
-                "BLOCKED" -> Widget("0U", Widget.Tone.BLOCKED)
+                "OK"      -> dose.dose?.let { Widget(String.format(POLISH, "%.1f U", it), Widget.Tone.GIVE) } ?: Widget("?", Widget.Tone.UNKNOWN)
+                "NONE"    -> Widget("0 U", Widget.Tone.NOTHING)
+                "BLOCKED" -> Widget("0 U", Widget.Tone.BLOCKED)
                 else      -> Widget("?", Widget.Tone.UNKNOWN)
             }
         }

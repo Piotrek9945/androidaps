@@ -34,7 +34,7 @@
             android:autoSizeMinTextSize="11sp"
             android:autoSizeStepGranularity="1sp"
             android:autoSizeTextType="uniform"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif"
             android:gravity="center"
             android:maxLines="1"
             android:shadowColor="#99000000"
@@ -42,6 +42,7 @@
             android:shadowRadius="3"
             android:textColor="@android:color/white"
             android:textSize="22sp"
-            tools:text="2.2U" />
+            android:textStyle="bold"
+            tools:text="2,2 U" />
     </LinearLayout>
 </FrameLayout>
