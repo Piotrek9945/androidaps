@@ -48,6 +48,7 @@ class WatchfaceViewAdapter(
     val status = cU?.status
     val rigBattery = ds?.rigBattery ?: cU?.rigBattery
     val patientName = cU?.patientName
+    val calcDose = cU?.calcDose
 
     val timestampExt1 = cU?.timestampExt1
     val sgvExt1 = cU?.sgvExt1

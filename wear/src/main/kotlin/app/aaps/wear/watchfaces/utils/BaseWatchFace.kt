@@ -584,6 +584,7 @@ abstract class BaseWatchFace : WatchFace() {
         val detailedDelta = sp.getBoolean(R.string.key_show_detailed_delta, false)
         setDateAndTime()
         binding.patientName?.text = status[0].patientName
+        binding.calcDose?.text = status[0].calculatorDose
         binding.sgv?.text = singleBg[0].sgvString
         binding.sgv?.visibility = sp.getBoolean(R.string.key_show_bg, true).toVisibilityKeepSpace()
         binding.direction?.text = "${singleBg[0].slopeArrow}\uFE0E"

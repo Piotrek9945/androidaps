@@ -25,6 +25,7 @@
     <string name="cwf_comment_timestamp_ext">Minutes ago for last received BG (from AAPSClient or AAPSClient2)</string>
     <string name="cwf_comment_sgv_ext">BG value (from AAPSClient or AAPSClient2)</string>
     <string name="cwf_comment_patient_name">Patient Name</string>
+    <string name="cwf_comment_calc_dose" translatable="false">Dose to give now from the diabetes-calculator backend</string>
     <string name="cwf_comment_iob1">IOB label or IOB Sum if detailed</string>
     <string name="cwf_comment_iob2">IOB Sum or (Bolus_IOB|Basal_IOB) if detailed</string>
     <string name="cwf_comment_cob1">COB label</string>

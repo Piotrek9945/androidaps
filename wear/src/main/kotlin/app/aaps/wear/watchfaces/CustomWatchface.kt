@@ -1387,6 +1387,7 @@ class CustomWatchface : BaseWatchFace(), CwfRenderTarget {
         TIMESTAMP_EXT2(ViewKeys.TIMESTAMP_EXT2.key, R.id.timestamp_ext2, PrefMap.SHOW_AGO, external = 2),
         SGV_EXT2(ViewKeys.SGV_EXT2.key, R.id.sgv_ext2, PrefMap.SHOW_BG, external = 2),
         PATIENT_NAME(ViewKeys.PATIENT_NAME.key, R.id.patient_name),
+        CALC_DOSE(ViewKeys.CALC_DOSE.key, R.id.calc_dose),
         IOB1(ViewKeys.IOB1.key, R.id.iob1, PrefMap.SHOW_IOB),
         IOB2(ViewKeys.IOB2.key, R.id.iob2, PrefMap.SHOW_IOB),
         COB1(ViewKeys.COB1.key, R.id.cob1, PrefMap.SHOW_COB),

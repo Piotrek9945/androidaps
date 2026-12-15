@@ -1,5 +1,6 @@
 package app.aaps.plugins.sync.wear.wearintegration
 
+import app.aaps.plugins.sync.wear.calculator.CalculatorDose
 import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
@@ -177,6 +178,7 @@ class DataHandlerMobile(
     // masterActionExecutor stays on the wear path for Fill ONLY (no relay command for Fill).
     private val batchExecutor: BatchExecutor,
     private val wizardExecutor: WizardExecutor,
+    private val calculatorDose: CalculatorDose,
 ) {
 
     @Inject lateinit var automation: Automation
@@ -1246,6 +1248,12 @@ class DataHandlerMobile(
     private fun sendQuickWizardListToWear() =
         sendToWear(EventData.QuickWizard(ArrayList(quickWizard.list().filter { e -> e.forDevice(QuickWizardEntry.DEVICE_WATCH) }.map { e -> e.toWear() })))
 
+    /** Only the Status (the diabetes-calculator dose changed, local patch): far less than [resendData]. */
+    suspend fun resendStatus(from: String) {
+        if (!config.appInitialized) return
+        sendStatus(from)
+    }
+
     suspend fun resendData(from: String) {
         aapsLogger.debug(LTag.WEAR, "Sending data to wear from $from")
         // Wear can request a resend before MainApp's init scope has populated pluginStore.plugins
@@ -1676,7 +1684,8 @@ class DataHandlerMobile(
                 modeEndTime = runningModeRecord.endTimeForWatch(),
                 modeFromScene = runningModeRecord.id == activeSceneSync.getActiveState()?.scopedRecords?.rmId,
                 eatReminderStartedAt = eatReminderState?.startedAt,
-                eatReminderEndsAt = eatReminderState?.endsAt
+                eatReminderEndsAt = eatReminderState?.endsAt,
+                calculatorDose = calculatorDose.text()
             )
         )
     }

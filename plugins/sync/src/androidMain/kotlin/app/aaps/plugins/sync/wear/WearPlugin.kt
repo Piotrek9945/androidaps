@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Watch
+import app.aaps.core.data.model.BS
+import app.aaps.core.data.model.CA
 import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.TT
 import app.aaps.core.data.plugin.PluginType
@@ -43,7 +45,10 @@ import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.core.utils.DeferredForegroundStart
 import app.aaps.plugins.sync.SyncStrings
+import app.aaps.plugins.sync.wear.WearPlugin.Companion.CALCULATOR_DEBOUNCE
+import app.aaps.plugins.sync.wear.WearPlugin.Companion.CALCULATOR_RETRY
 import app.aaps.plugins.sync.wear.WearPlugin.Companion.RESEND_DEBOUNCE
+import app.aaps.plugins.sync.wear.calculator.CalculatorDose
 import app.aaps.plugins.sync.wear.compose.WearComposeContent
 import app.aaps.plugins.sync.wear.receivers.WearDataReceiver
 import app.aaps.plugins.sync.wear.wearintegration.DataHandlerMobile
@@ -60,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +73,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -91,6 +98,7 @@ class WearPlugin(
     private val persistenceLayer: PersistenceLayer,
     private val scenes: SceneAutomationApi,
     private val eatReminder: EatReminder,
+    private val calculatorDose: CalculatorDose,
     notificationManager: NotificationManager,
 ) : PluginBaseWithPreferences(
     pluginDescription = PluginDescription()
@@ -177,6 +185,10 @@ class WearPlugin(
         }
         resendRequests(newScope)
             .collectResilient(newScope, aapsLogger, LTag.WEAR) { reason -> dataHandlerMobile.resendData(reason) }
+        if (calculatorDose.enabled) {
+            calculatorDoseRequests()
+                .collectResilient(newScope, aapsLogger, LTag.WEAR) { refreshCalculatorDose() }
+        }
         // Refresh wear scene tile whenever the scene list changes (add / update / delete). The
         // active state goes too: an edited follow-up changes which button the tile offers.
         scenes.scenesFlow
@@ -249,6 +261,33 @@ class WearPlugin(
         // change already refreshes through handleRunningModeConfirmed.
         forward(persistenceLayer.observeChanges<RM>().drop(1), "RunningModeChange")
         return requests.receiveAsFlow().debounce(RESEND_DEBOUNCE)
+    }
+
+    /**
+     * When to ask diabetes-calculator for the dose now (local patch): at start, after every new BG or treatment change
+     * (autosens recalculates on both) and when a bolus or carbs record changes. The debounce gives AAPS time to upload
+     * the BG / treatment to Nightscout, which the backend reads, and merges bursts into one request.
+     */
+    private fun calculatorDoseRequests(): Flow<Unit> =
+        merge(
+            flowOf(Unit),
+            rxBus.toFlow(EventAutosensCalculationFinished::class).map {},
+            persistenceLayer.observeChanges<BS>().drop(1).map {},
+            persistenceLayer.observeChanges<CA>().drop(1).map {},
+        ).debounce(CALCULATOR_DEBOUNCE)
+
+    /** Asks for the dose; once more later if the backend did not see the newest BG yet. Sends only a changed text. */
+    private suspend fun refreshCalculatorDose() {
+        val before = calculatorDose.text()
+        val readingAt = calculatorDose.refresh()
+        val newestBg = persistenceLayer.getLastGlucoseValue()?.timestamp
+        if (calculatorDose.text() != before) dataHandlerMobile.resendStatus("CalculatorDose")
+        if (readingAt != null && newestBg != null && readingAt < newestBg) {
+            delay(CALCULATOR_RETRY)
+            val again = calculatorDose.text()
+            calculatorDose.refresh()
+            if (calculatorDose.text() != again) dataHandlerMobile.resendStatus("CalculatorDoseRetry")
+        }
     }
 
     fun checkCustomWatchfacePreferences() {
@@ -350,5 +389,9 @@ class WearPlugin(
 
         /** The same 2 s the TT and running mode changes waited before they were merged in here. */
         val RESEND_DEBOUNCE = 2.seconds
+
+        /** diabetes-calculator dose (local patch): wait for the Nightscout upload, then one request per burst. */
+        val CALCULATOR_DEBOUNCE = 20.seconds
+        val CALCULATOR_RETRY = 60.seconds
     }
 }

@@ -56,6 +56,7 @@ enum class ViewKeys(val key: String, @StringRes val comment: Int) {
     TIMESTAMP_EXT2("timestamp_Ext2", R.string.cwf_comment_timestamp_ext),
     SGV_EXT2("sgv_Ext2", R.string.cwf_comment_sgv_ext),
     PATIENT_NAME("patient_name", R.string.cwf_comment_patient_name),
+    CALC_DOSE("calc_dose", R.string.cwf_comment_calc_dose),
     IOB1("iob1", R.string.cwf_comment_iob1),
     IOB2("iob2", R.string.cwf_comment_iob2),
     COB1("cob1", R.string.cwf_comment_cob1),
