@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- diabetes-calculator dose widget (local patch): readable on any wallpaper. -->
+<!-- diabetes-calculator dose widget (local patch): like the chips of the AAPS widget (white @ 15 %), app icon corners. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#B3000000" />
-    <corners android:radius="16dp" />
+    <solid android:color="#26FFFFFF" />
+    <corners android:radius="22dp" />
 </shape>
