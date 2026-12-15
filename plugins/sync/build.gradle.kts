@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("kmp-android-library")
     alias(libs.plugins.compose.compiler)
@@ -12,13 +14,13 @@ registerKeyStrings("sync")
 // the DIABETES_SECRETS environment variable or in `diabetes.secrets=` of the root local.properties. Without the file
 // (or without calculator.baseUrl in it) the feature is off and AAPS behaves as upstream. Generated, never committed.
 val calculatorConfigDir = layout.buildDirectory.dir("generated/calculatorConfig/kotlin")
-val generateCalculatorConfig by tasks.registering {
+val generateCalculatorConfig = tasks.register("generateCalculatorConfig") {
     val secretsPath = System.getenv("DIABETES_SECRETS")
         ?: rootProject.file("local.properties").takeIf { it.exists() }?.let { file ->
-            java.util.Properties().apply { file.inputStream().use { load(it) } }.getProperty("diabetes.secrets")
+            Properties().apply { file.inputStream().use { stream -> load(stream) } }.getProperty("diabetes.secrets")
         }
-    val secrets = java.util.Properties().apply {
-        secretsPath?.let { File(it) }?.takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    val secrets = Properties().apply {
+        secretsPath?.let { File(it) }?.takeIf { it.exists() }?.inputStream()?.use { stream -> load(stream) }
     }
     fun value(key: String) = (secrets.getProperty(key) ?: "").trim()
         .replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
