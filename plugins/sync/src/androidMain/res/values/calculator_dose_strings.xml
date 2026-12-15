@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- diabetes-calculator dose (local patch, branch calculator-dose). Polish only: a personal build. -->
+<resources>
+    <string name="calculator_dose_widget_name" translatable="false">Dawka do podania</string>
+    <string name="calculator_dose_widget_description" translatable="false">Dawka insuliny do podania teraz z diabetes-calculator</string>
+</resources>

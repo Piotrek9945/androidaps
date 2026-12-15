@@ -63,7 +63,7 @@ class DataHandlerMobileProfileInfoTest : TestBaseWithProfile() {
             loop, processedDeviceStatusData, receiverStatusStore, quickWizard, trendCalculator, dateUtil,
             constraintsChecker, activePlugin, commandQueue, fabricPrivacy, uiInteraction,
             persistenceLayer, importExportPrefs, decimalFormatter, pumpStatusProvider,
-            ch, runningModeGuard, masterActionExecutor, batchExecutor, wizardExecutor, app.aaps.plugins.sync.wear.calculator.CalculatorDose(aapsLogger)
+            ch, runningModeGuard, masterActionExecutor, batchExecutor, wizardExecutor, app.aaps.plugins.sync.wear.calculator.CalculatorDose(context, aapsLogger)
         )
     }
 

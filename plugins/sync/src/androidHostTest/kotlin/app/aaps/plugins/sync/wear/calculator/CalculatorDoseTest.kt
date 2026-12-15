@@ -34,4 +34,12 @@ class CalculatorDoseTest {
         assertThat(CalculatorDose.format(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS - 1, now)).isEqualTo("?")
         assertThat(CalculatorDose.format(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS, now)).isEqualTo("podaj 2.0U")
     }
+
+    @Test
+    fun widgetTextAndTone() {
+        assertThat(CalculatorDose.widget(BolusNow(6.14, "OK"), now, now)).isEqualTo(CalculatorDose.Widget("6.1U", CalculatorDose.Widget.Tone.GIVE))
+        assertThat(CalculatorDose.widget(BolusNow(0.3, "NONE"), now, now)).isEqualTo(CalculatorDose.Widget("0U", CalculatorDose.Widget.Tone.NOTHING))
+        assertThat(CalculatorDose.widget(BolusNow(3.1, "BLOCKED"), now, now)).isEqualTo(CalculatorDose.Widget("0U", CalculatorDose.Widget.Tone.BLOCKED))
+        assertThat(CalculatorDose.widget(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS - 1, now).tone).isEqualTo(CalculatorDose.Widget.Tone.UNKNOWN)
+    }
 }

@@ -1,5 +1,6 @@
 package app.aaps.plugins.sync.wear.calculator
 
+import android.content.Context
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
 import com.google.gson.JsonObject
@@ -25,7 +26,11 @@ internal data class BolusNow(val dose: Double? = null, val state: String? = null
  */
 @SingleIn(AppScope::class)
 @Inject
-class CalculatorDose(private val aapsLogger: AAPSLogger) {
+class CalculatorDose(private val context: Context, private val aapsLogger: AAPSLogger) {
+
+    init {
+        current = this
+    }
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -42,6 +47,15 @@ class CalculatorDose(private val aapsLogger: AAPSLogger) {
 
     /** What the watch face shows now. */
     fun text(now: Long = System.currentTimeMillis()): String = if (enabled) format(last, lastAt, now) else ""
+
+    /** What the home screen widget shows now. */
+    fun widget(now: Long = System.currentTimeMillis()): Widget =
+        if (enabled) widget(last, lastAt, now) else Widget("?", Widget.Tone.UNKNOWN)
+
+    /** The text and its kind for [CalculatorDoseWidget]. */
+    data class Widget(val text: String, val tone: Tone) {
+        enum class Tone { GIVE, NOTHING, BLOCKED, UNKNOWN }
+    }
 
     /**
      * Asks the backend for the dose now.
@@ -70,8 +84,10 @@ class CalculatorDose(private val aapsLogger: AAPSLogger) {
                     aapsLogger.warn(LTag.WEAR, "Calculator dose: unreadable reply")
                     return@withContext null
                 }
+                val widgetBefore = widget()
                 last = parsed
                 lastAt = System.currentTimeMillis()
+                if (widget() != widgetBefore) updateWidget()
                 aapsLogger.debug(LTag.WEAR, "Calculator dose: $parsed")
                 parsed.readingAt
             }
@@ -81,7 +97,19 @@ class CalculatorDose(private val aapsLogger: AAPSLogger) {
         }
     }
 
+    /** Redraws the home screen widget, if any is placed (local patch). */
+    fun updateWidget() {
+        try {
+            CalculatorDoseWidget.updateAll(context)
+        } catch (e: RuntimeException) {
+            aapsLogger.warn(LTag.WEAR, "Calculator dose widget: ${e.message}")
+        }
+    }
+
     internal companion object {
+
+        /** The app's instance, for [CalculatorDoseWidget] (a receiver the system creates, outside the graph). */
+        @Volatile var current: CalculatorDose? = null
 
         /** A dose older than this is not shown as current. */
         const val MAX_AGE_MS = 15 * 60 * 1000L
@@ -107,6 +135,17 @@ class CalculatorDose(private val aapsLogger: AAPSLogger) {
          * "podaj 2.3U" give it, "-" nothing to give, "0!" a glucose rule says no bolus now, "?" unknown or older than
          * [MAX_AGE_MS]. Plain ASCII: the fonts of a custom watch face may lack other glyphs.
          */
+        /** "6.1U" give it (white), "0U" nothing to give (grey), "0U" a glucose rule says no bolus now (amber), "?" unknown or old. */
+        fun widget(dose: BolusNow?, fetchedAt: Long, now: Long): Widget {
+            if (dose == null || now - fetchedAt > MAX_AGE_MS) return Widget("?", Widget.Tone.UNKNOWN)
+            return when (dose.state) {
+                "OK"      -> dose.dose?.let { Widget(String.format(Locale.ROOT, "%.1fU", it), Widget.Tone.GIVE) } ?: Widget("?", Widget.Tone.UNKNOWN)
+                "NONE"    -> Widget("0U", Widget.Tone.NOTHING)
+                "BLOCKED" -> Widget("0U", Widget.Tone.BLOCKED)
+                else      -> Widget("?", Widget.Tone.UNKNOWN)
+            }
+        }
+
         fun format(dose: BolusNow?, fetchedAt: Long, now: Long): String {
             if (dose == null || now - fetchedAt > MAX_AGE_MS) return "?"
             return when (dose.state) {
