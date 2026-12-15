@@ -104,13 +104,13 @@ class CalculatorDose(private val aapsLogger: AAPSLogger) {
         private fun JsonObject.primitive(name: String) = get(name)?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
 
         /**
-         * "2.3U" give it, "-" nothing to give, "0!" a glucose rule says no bolus now, "?" unknown or older than
+         * "podaj 2.3U" give it, "-" nothing to give, "0!" a glucose rule says no bolus now, "?" unknown or older than
          * [MAX_AGE_MS]. Plain ASCII: the fonts of a custom watch face may lack other glyphs.
          */
         fun format(dose: BolusNow?, fetchedAt: Long, now: Long): String {
             if (dose == null || now - fetchedAt > MAX_AGE_MS) return "?"
             return when (dose.state) {
-                "OK"      -> dose.dose?.let { String.format(Locale.ROOT, "%.1fU", it) } ?: "?"
+                "OK"      -> dose.dose?.let { String.format(Locale.ROOT, "podaj %.1fU", it) } ?: "?"
                 "NONE"    -> "-"
                 "BLOCKED" -> "0!"
                 else      -> "?"

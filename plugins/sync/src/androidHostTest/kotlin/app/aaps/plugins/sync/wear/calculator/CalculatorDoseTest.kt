@@ -22,7 +22,7 @@ class CalculatorDoseTest {
 
     @Test
     fun formatsEachState() {
-        assertThat(CalculatorDose.format(BolusNow(2.345, "OK"), now, now)).isEqualTo("2.3U")
+        assertThat(CalculatorDose.format(BolusNow(2.345, "OK"), now, now)).isEqualTo("podaj 2.3U")
         assertThat(CalculatorDose.format(BolusNow(0.3, "NONE"), now, now)).isEqualTo("-")
         assertThat(CalculatorDose.format(BolusNow(3.1, "BLOCKED"), now, now)).isEqualTo("0!")
         assertThat(CalculatorDose.format(BolusNow(null, "UNAVAILABLE"), now, now)).isEqualTo("?")
@@ -32,6 +32,6 @@ class CalculatorDoseTest {
     fun unknownOrOldDoseIsAQuestionMark() {
         assertThat(CalculatorDose.format(null, 0, now)).isEqualTo("?")
         assertThat(CalculatorDose.format(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS - 1, now)).isEqualTo("?")
-        assertThat(CalculatorDose.format(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS, now)).isEqualTo("2.0U")
+        assertThat(CalculatorDose.format(BolusNow(2.0, "OK"), now - CalculatorDose.MAX_AGE_MS, now)).isEqualTo("podaj 2.0U")
     }
 }

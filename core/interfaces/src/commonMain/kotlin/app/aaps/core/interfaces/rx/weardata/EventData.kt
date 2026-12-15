@@ -459,7 +459,7 @@ sealed class EventData : Event() {
         // The watch draws the end in its BG graph and rings itself at that time.
         val eatReminderStartedAt: Long? = null,
         val eatReminderEndsAt: Long? = null,
-        // The dose to give now from the diabetes-calculator backend, ready to show ("2.3U", "-", "0!", "?");
+        // The dose to give now from the diabetes-calculator backend, ready to show ("podaj 2.3U", "-", "0!", "?");
         // empty when the feature is off or from an older sender
         val calculatorDose: String = ""
     ) : EventData(), EventDataSet
