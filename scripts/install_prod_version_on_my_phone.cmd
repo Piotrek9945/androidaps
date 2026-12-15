@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableDelayedExpansion
+setlocal
 rem Builds the signed fullRelease APK of AAPS (with the local calculator-dose patch), installs it on the phone over
 rem the existing AAPS (same key, so no data is lost) and starts it.
 rem
@@ -10,11 +10,7 @@ rem              Not needed over USB.
 rem   PHONE_SERIAL (environment variable, optional): the phone's serial from "adb devices". Needed when another
 rem              device (e.g. the watch) is connected to adb too; all adb calls then go to the phone.
 rem
-rem Signing comes from the git-ignored local.properties (never put it in this file):
-rem   aaps.signing.storeFile=C:/path/to/keystore.jks
-rem   aaps.signing.storePassword=...
-rem   aaps.signing.keyAlias=...
-rem   aaps.signing.keyPassword=...
+rem Signing comes from the git-ignored local.properties (scripts\read_signing.cmd); never put it in this file.
 rem The AAPS build refuses uncommitted changes: commit first (untracked files are fine).
 
 cd /d "%~dp0.."
@@ -22,20 +18,7 @@ set "JAVA_HOME=%USERPROFILE%\.jdks\jbr-21.0.11"
 set "APK=app\build\outputs\apk\full\release\app-full-release.apk"
 if defined PHONE_SERIAL set "ANDROID_SERIAL=%PHONE_SERIAL%"
 
-for /f "usebackq tokens=1,* delims==" %%a in ("local.properties") do (
-    if "%%a"=="aaps.signing.storeFile" set "STORE_FILE=%%b"
-    if "%%a"=="aaps.signing.storePassword" set "STORE_PASSWORD=%%b"
-    if "%%a"=="aaps.signing.keyAlias" set "KEY_ALIAS=%%b"
-    if "%%a"=="aaps.signing.keyPassword" set "KEY_PASSWORD=%%b"
-)
-if not defined STORE_FILE goto :noSigning
-if not defined STORE_PASSWORD goto :noSigning
-if not defined KEY_ALIAS goto :noSigning
-if not defined KEY_PASSWORD goto :noSigning
-if not exist "%STORE_FILE%" (
-    echo Keystore not found: %STORE_FILE%
-    exit /b 1
-)
+call "%~dp0read_signing.cmd" || exit /b 1
 
 if not "%~1"=="" (
     echo Connecting to %~1 ...
@@ -67,6 +50,18 @@ call "%CD%\gradlew.bat" :app:assembleFullRelease ^
     -Pandroid.injected.signing.store.password="%STORE_PASSWORD%" ^
     -Pandroid.injected.signing.key.alias="%KEY_ALIAS%" ^
     -Pandroid.injected.signing.key.password="%KEY_PASSWORD%" || goto :error
+echo Built: %CD%\%APK%
+
+echo Installing ...
+adb install -r "%APK%" || goto :error
+
+adb shell monkey -p info.nightscout.androidaps -c android.intent.category.LAUNCHER 1 >nul || goto :error
+
+echo.
+echo Done: the new AAPS is running on the phone.
+exit /b 0
+
+:error
 echo Built: %CD%\%APK%
 
 echo Installing ...
