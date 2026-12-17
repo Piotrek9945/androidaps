@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import dev.zacsweers.metro.IntKey as MetroIntKey
 
@@ -399,7 +400,7 @@ class WearPlugin(
         /** A bolus or carbs record in AAPS: the Nightscout upload is quick, so far less than for a BG. */
         val CALCULATOR_EVENT_DEBOUNCE = 3.seconds
         /** Merges the app's broadcast and the backend's change signal of the same meal. */
-        val CALCULATOR_MEAL_DEBOUNCE = 1.seconds
+        val CALCULATOR_MEAL_DEBOUNCE = 300.milliseconds
         val CALCULATOR_RETRY = 60.seconds
     }
 }
