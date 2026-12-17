@@ -277,7 +277,7 @@ class WearPlugin(
                 persistenceLayer.observeChanges<BS>().drop(1).map {},
                 persistenceLayer.observeChanges<CA>().drop(1).map {},
             ).debounce(CALCULATOR_EVENT_DEBOUNCE),
-            calculatorDose.externalRequests,
+            merge(calculatorDose.externalRequests, calculatorDose.mealChanges()).debounce(CALCULATOR_MEAL_DEBOUNCE),
         )
 
     /** Asks for the dose; once more later if the backend did not see the newest BG yet. Sends only a changed text. */
@@ -398,6 +398,8 @@ class WearPlugin(
         val CALCULATOR_DEBOUNCE = 20.seconds
         /** A bolus or carbs record in AAPS: the Nightscout upload is quick, so far less than for a BG. */
         val CALCULATOR_EVENT_DEBOUNCE = 3.seconds
+        /** Merges the app's broadcast and the backend's change signal of the same meal. */
+        val CALCULATOR_MEAL_DEBOUNCE = 1.seconds
         val CALCULATOR_RETRY = 60.seconds
     }
 }

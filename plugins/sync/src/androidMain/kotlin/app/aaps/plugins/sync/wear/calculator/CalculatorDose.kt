@@ -11,7 +11,15 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import kotlin.coroutines.resume
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -44,6 +52,11 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
 
     /** Asked by [CalculatorDoseRefreshReceiver]: a meal was added outside AAPS (the Cukrzyca app). */
     val externalRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** For the long poll of [mealChanges]: the server holds a request up to [CHANGES_WAIT_SECONDS]. */
+    private val pollClient: OkHttpClient by lazy {
+        client.newBuilder().readTimeout((CHANGES_WAIT_SECONDS + 15).toLong(), TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
+    }
 
     @Volatile private var last: BolusNow? = null
     @Volatile private var lastAt: Long = 0
@@ -102,6 +115,51 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
         }
     }
 
+    /**
+     * Emits when a meal changed on the backend, whoever changed it (Cukrzyca app, watch, Home Assistant): a long poll of
+     * `GET /bolus/changes`, one request per [CHANGES_WAIT_SECONDS] while nothing happens. Quiet after a failure for a while.
+     */
+    fun mealChanges(): Flow<Unit> = flow {
+        var known: Long? = null
+        while (true) {
+            val version = fetchVersion(known)
+            if (version == null) {
+                delay(CHANGES_RETRY_MS)
+                continue
+            }
+            if (known != null && version != known) emit(Unit)
+            known = version
+        }
+    }
+
+    /** One long poll; null on any failure. Cancelling the collector cancels the call. */
+    private suspend fun fetchVersion(since: Long?): Long? = suspendCancellableCoroutine { cont ->
+        val request = Request.Builder()
+            .url("${CalculatorConfig.BASE_URL}/diabetes-calculator/bolus/changes?waitSeconds=$CHANGES_WAIT_SECONDS" + (since?.let { "&since=$it" } ?: ""))
+            .apply {
+                if (CalculatorConfig.CF_ACCESS_CLIENT_ID.isNotEmpty()) {
+                    header("CF-Access-Client-Id", CalculatorConfig.CF_ACCESS_CLIENT_ID)
+                    header("CF-Access-Client-Secret", CalculatorConfig.CF_ACCESS_CLIENT_SECRET)
+                }
+            }
+            .build()
+        val call = pollClient.newCall(request)
+        cont.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (!cont.isCancelled) aapsLogger.warn(LTag.WEAR, "Calculator changes: ${e.message}")
+                cont.resume(null)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val version = response.use {
+                    if (it.isSuccessful) parseVersion(it.body.string()) else null
+                }
+                cont.resume(version)
+            }
+        })
+    }
+
     /** Redraws the home screen widget, if any is placed (local patch). */
     fun updateWidget() {
         try {
@@ -121,6 +179,19 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
 
         /** A dose older than this is not shown as current. */
         const val MAX_AGE_MS = 15 * 60 * 1000L
+
+        const val CHANGES_WAIT_SECONDS = 50
+        const val CHANGES_RETRY_MS = 30_000L
+
+        fun parseVersion(body: String): Long? = try {
+            JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject?.primitive("version")?.asLong
+        } catch (_: JsonParseException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: NumberFormatException) {
+            null
+        }
 
         /** Without reflection, so R8 in a release build cannot break it. */
         fun parse(body: String): BolusNow? {
