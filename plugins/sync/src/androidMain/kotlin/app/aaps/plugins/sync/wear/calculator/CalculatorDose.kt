@@ -10,6 +10,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,6 +41,9 @@ class CalculatorDose(private val context: Context, private val aapsLogger: AAPSL
             .followRedirects(false) // a Cloudflare Access login redirect is an error, not a dose
             .build()
     }
+
+    /** Asked by [CalculatorDoseRefreshReceiver]: a meal was added outside AAPS (the Cukrzyca app). */
+    val externalRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     @Volatile private var last: BolusNow? = null
     @Volatile private var lastAt: Long = 0

@@ -264,17 +264,21 @@ class WearPlugin(
     }
 
     /**
-     * When to ask diabetes-calculator for the dose now (local patch): at start, after every new BG or treatment change
-     * (autosens recalculates on both) and when a bolus or carbs record changes. The debounce gives AAPS time to upload
-     * the BG / treatment to Nightscout, which the backend reads, and merges bursts into one request.
+     * When to ask diabetes-calculator for the dose now (local patch): at start and after every new BG (autosens
+     * recalculates; the debounce gives AAPS time to upload the BG to Nightscout, which the backend reads); soon after a
+     * bolus or carbs record changes ([CALCULATOR_EVENT_DEBOUNCE]); at once when the Cukrzyca app added a meal to the
+     * backend ([CalculatorDose.externalRequests]). Bursts are merged into one request.
      */
+    @OptIn(FlowPreview::class)
     private fun calculatorDoseRequests(): Flow<Unit> =
         merge(
-            flowOf(Unit),
-            rxBus.toFlow(EventAutosensCalculationFinished::class).map {},
-            persistenceLayer.observeChanges<BS>().drop(1).map {},
-            persistenceLayer.observeChanges<CA>().drop(1).map {},
-        ).debounce(CALCULATOR_DEBOUNCE)
+            merge(flowOf(Unit), rxBus.toFlow(EventAutosensCalculationFinished::class).map {}).debounce(CALCULATOR_DEBOUNCE),
+            merge(
+                persistenceLayer.observeChanges<BS>().drop(1).map {},
+                persistenceLayer.observeChanges<CA>().drop(1).map {},
+            ).debounce(CALCULATOR_EVENT_DEBOUNCE),
+            calculatorDose.externalRequests,
+        )
 
     /** Asks for the dose; once more later if the backend did not see the newest BG yet. Sends only a changed text. */
     private suspend fun refreshCalculatorDose() {
@@ -392,6 +396,8 @@ class WearPlugin(
 
         /** diabetes-calculator dose (local patch): wait for the Nightscout upload, then one request per burst. */
         val CALCULATOR_DEBOUNCE = 20.seconds
+        /** A bolus or carbs record in AAPS: the Nightscout upload is quick, so far less than for a BG. */
+        val CALCULATOR_EVENT_DEBOUNCE = 3.seconds
         val CALCULATOR_RETRY = 60.seconds
     }
 }

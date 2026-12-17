@@ -41,6 +41,15 @@
                 android:resource="@xml/calculator_dose_widget_info" />
         </receiver>
 
+        <!-- the Cukrzyca app added a meal: ask the backend for the dose again (local patch) -->
+        <receiver
+            android:name=".wear.calculator.CalculatorDoseRefreshReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="pl.diabetes.mobile.MEAL_ADDED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".nsclient.services.NSClientService"
             android:enabled="true"
